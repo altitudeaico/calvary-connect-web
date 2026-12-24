@@ -1,3 +1,2 @@
-# Calvary Connect website
-The root hosts the temporary Google sign-in pilot at https://connect.calvaryhephzibah.co.uk/ .
-Public static assets only; no database secrets or backend source. Google OAuth should remain in Testing mode with approved test users. The pilot disables the email UI and does not expose the community prototype or GHL form. The full source remains private in altitudeaico/calvary-connect. Never use sensitive personal data in the pilot.
+# Calvary Connect — early-access beta
+Static web files for https://connect.calvaryhephzibah.co.uk/. Full development source is private. Google sign-in is limited to approved OAuth testers. Public browsing is enabled; no live chat, notification delivery, newsletter signup or prayer requests. No server secrets or backend setup files belong here. Domain CNAME and HTTPS settings must be preserved.

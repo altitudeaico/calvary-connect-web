@@ -1,0 +1,6 @@
+/* Beta notices use the existing Calvary colour palette and layout. */
+.beta-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #e5e5e7;border-radius:14px;padding:11px 14px;margin:0 0 16px;font-size:13px}
+.beta-notice strong{color:#822f18;background:#f9e8dd;padding:4px 9px;border-radius:8px;white-space:nowrap}
+.beta-notice p{margin:0;flex:1;min-width:170px;color:#555963;line-height:1.45}
+.beta-notice .btn{margin-left:auto;white-space:nowrap;min-height:30px;font-size:13px}
+@media(max-width:540px){.beta-notice{padding:10px 12px;gap:8px}.beta-notice p{min-width:130px}.beta-notice .btn{margin-left:0}}

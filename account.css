@@ -1,0 +1,69 @@
+/* Connect identity: native-feeling, independent from the existing portal. */
+.account-home-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-home-top>.btn{white-space:nowrap;flex:none;min-height:44px}
+.account-entry{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding:18px}
+.account-entry-icon,.account-avatar{width:49px;height:49px;border-radius:50%;display:grid;place-items:center;background:#f5e7e0;color:var(--red-dark);flex:none}
+.account-entry-copy{flex:1;min-width:0}
+.account-entry-copy h2{font-size:1.08rem;margin:0;overflow-wrap:anywhere}
+.account-entry-copy p{font-size:.91rem;color:var(--muted);margin-top:4px}
+.account-entry>.btn{flex:none;min-height:44px}
+.account-screen{width:100%;max-width:440px;margin:clamp(16px,4vh,42px) auto 40px;text-align:center}
+.account-brand{display:flex;justify-content:center;margin:0 0 24px}
+.account-brand .connect-lockup{align-items:center;gap:7px}
+.account-brand .connect-wordmark{font-size:38px}
+.account-brand .connect-byline{font-size:10px}
+.account-brand .connect-o img{position:absolute;display:block;width:1.045em;height:1.045em;max-width:none;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:contain}
+.account-panel{display:grid;gap:16px;padding:30px 25px;border-radius:24px}
+.account-panel h1{font-family:var(--sans);font-size:1.65rem;line-height:1.18;letter-spacing:-.035em;margin:0}
+.account-description,.account-email{color:var(--muted);line-height:1.45;overflow-wrap:anywhere;margin:0}
+.account-providers{display:grid;gap:11px;margin-top:5px}
+.account-provider{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #d5d6d8;border-radius:12px;height:54px;width:100%;padding:0 14px;font:600 16px var(--sans);color:#16171a;background:white;cursor:pointer}
+.account-provider .provider-mark{width:25px;height:24px;display:grid;place-items:center;flex:none}
+.account-provider.apple{background:#101114;color:#fff;border-color:#101114}
+.account-provider[disabled]{cursor:not-allowed;opacity:.62}
+.account-provider:not([disabled]):hover{box-shadow:0 0 0 2px #d0441c22}
+.account-setup,.account-message{background:#f4f2ef;border-radius:10px;padding:12px 14px;color:#5f554e;line-height:1.45;font-size:.9rem;margin:0}
+.account-rule{height:1px;background:var(--line);margin:4px 0}
+.account-panel .btn{width:100%;min-height:48px}
+.account-panel .note-help{margin:0;line-height:1.45;font-size:.85rem}
+.account-panel .account-avatar{margin:0 auto;width:64px;height:64px}
+.account-form{display:grid;gap:10px;text-align:left}
+.account-form label{font-size:.91rem;font-weight:650}
+.account-form .field{min-height:54px;font-size:16px;max-width:100%}
+.account-form .code-input{font-size:23px;letter-spacing:.25em;text-align:center;font-variant-numeric:tabular-nums}
+.account-form .btn{margin-top:5px}
+@media(max-width:480px){.account-screen{margin:16px auto 30px}.account-panel{padding:25px 19px}.account-brand .connect-wordmark{font-size:34px}.account-home-top{align-items:flex-start}.account-home-top>.btn{margin-top:4px;padding-inline:12px}.account-entry{padding:15px 12px;gap:10px}.account-entry-copy h2{font-size:1rem}.account-entry-copy p{font-size:.86rem}}
+.newsletter-account{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f6f6f7;border-bottom:1px solid var(--line);padding:14px 20px;font-size:.9rem}
+.newsletter-account div{min-width:0;overflow-wrap:anywhere}
+.newsletter-account p{color:var(--muted);margin:4px 0 0}
+.newsletter-account .btn{flex:none;min-height:44px}
+/* Account sync: small, plain-language status and controls. */
+#personal-sync-panel{margin-bottom:16px}
+.sync-panel{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;text-align:left;padding:16px}
+.sync-panel h2{font-size:1rem;margin:0 0 5px}
+.sync-panel p{font-size:.92rem;line-height:1.45;color:var(--muted);margin:0}
+.sync-panel>div:first-child{flex:1;min-width:180px}
+.sync-panel-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sync-panel .btn{min-height:44px}
+.study-progress{margin:0 0 16px;padding:17px;display:grid;gap:8px}
+.study-progress h2,.study-progress p{margin:0}
+.study-progress .btn{justify-self:start}
+.study-completion{margin-top:16px}
+.sync-conflict{display:grid;gap:10px}
+.sync-conflict h3{font-size:1rem;margin:12px 0 0}
+.sync-conflict pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;padding:13px;border-radius:12px;background:#f4f2ef;margin:0}
+@media(max-width:480px){.sync-panel-actions{width:100%}.sync-panel-actions .btn{flex:1}}
+[data-note-sync-action][hidden]{display:none!important}
+/* Distinct account entry paths, responsive without crowding the heading. */
+.account-access-actions{display:flex;gap:8px;align-items:center;flex:none}
+.account-access-actions .btn{white-space:nowrap;min-height:44px;font-size:.92rem}
+.account-switch{display:grid;gap:7px;padding-top:3px}
+.account-switch p{margin:0;color:var(--muted);font-size:.94rem}
+.account-panel>.btn.link{color:var(--red-dark);font-weight:600}
+@media(max-width:680px){
+ .account-home-top{flex-wrap:wrap;align-items:flex-start}
+ .account-home-top .account-access-actions{width:100%}
+ .account-entry:has(.account-access-actions){flex-wrap:wrap}
+ .account-entry .account-access-actions{width:100%}
+ .account-access-actions .btn{flex:1;min-width:0}
+}

@@ -2,46 +2,42 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f4efe6">
-<meta name="description" content="Calvary Connect from Calvary Hephzibah.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f6f7f8">
 <title>Calvary Connect</title>
-<link rel="icon" href="assets/calvary-logo.png">
-<link rel="stylesheet" href="pilot.css">
+<meta name="description" content="Calvary Connect — your church throughout the week.">
+<link rel="icon" href="assets/calvary-logo.png" type="image/png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="experience.css">
+<link rel="stylesheet" href="social-feed.css">
+<link rel="stylesheet" href="account.css">
+<link rel="stylesheet" href="beta.css">
+<script defer src="feed-data.js"></script>
+<script defer src="content-snapshot.js?v=beta1"></script>
+<script defer src="content-source.js?v=beta1"></script>
 <script defer src="vendor/supabase-2.121.0.js"></script>
-<script defer src="account-config.js"></script>
+<script defer src="account-config.js?v=beta1"></script>
 <script defer src="account.js"></script>
-<script defer src="pilot.js"></script>
+<script defer src="personal-sync.js"></script>
+<script defer src="app.js?v=beta1"></script>
 </head>
 <body>
-<main>
-  <div class="brand" aria-label="Calvary Connect">
-    <div class="wordmark" aria-hidden="true">C<span class="o"><img src="assets/calvary-logo.png" alt=""></span>NNECT</div>
-    <span class="byline">CALVARY HEPHZIBAH</span>
-  </div>
-  <h1>Calvary Connect is coming soon.</h1>
-  <p class="description">Your church, wherever you are.</p>
-  <section class="pilot" aria-labelledby="pilot-title">
-    <h2 id="pilot-title">Google sign-in test</h2>
-    <p class="intro">For approved testers only. Use the Google account added to the Calvary Connect test list.</p>
-    <p id="status" role="status" aria-live="polite" class="status">Checking sign-in…</p>
-    <button id="google" type="button" class="google" hidden>Continue with Google</button>
-    <section id="result" hidden aria-label="Sign-in results">
-      <ul class="results">
-        <li id="identity">Google sign-in verified</li>
-        <li id="profile">Checking your Connect profile…</li>
-      </ul>
-      <button id="signout" type="button" class="secondary">Sign out</button>
-    </section>
-    <details class="notice">
-      <summary>About this test</summary>
-      <p>Google and Supabase verify your identity using your name and email address. Connect creates a test account and saves your display name to its own database. You will not be subscribed to church emails. Please do not enter personal notes, prayer requests or other confidential information during this test.</p>
-    </details>
-  </section>
-  <a class="church" href="https://calvaryhephzibah.co.uk/">Visit the Calvary website</a>
-</main>
-<noscript><p>JavaScript is needed for the sign-in test. The church website is still available.</p></noscript>
+<header class="app-header">
+  <a class="brand connect-brand" href="#home" data-go="home" aria-label="Calvary Connect, home"><span class="connect-lockup" aria-hidden="true"><span class="connect-wordmark"><span>C</span><span class="connect-o"><img src="assets/calvary-logo.png" alt="" width="600" height="600"></span><span>NNECT</span></span><span class="connect-byline">CALVARY HEPHZIBAH</span></span></a>
+  <nav class="main-nav" aria-label="Main navigation"></nav>
+  <div class="header-actions"><a class="header-my" data-go="me" href="#me" aria-label="My Church"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>My Church</span></a><a class="header-give" data-go="give" href="#give">Give</a><span class="preview-label">Beta</span></div>
+</header>
+<header class="screen-header" id="screen-header" hidden>
+  <button type="button" class="screen-back" id="screen-back" data-action="back" aria-label="Back">Back</button>
+  <div id="screen-avatar" class="screen-avatar" hidden></div><div class="screen-heading"><div id="screen-title" class="screen-title"></div><p id="screen-subtitle" hidden></p></div>
+  <a class="screen-social" id="screen-social" data-go="social" href="#social" hidden>Social media</a>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="footer"><span>Calvary Hephzibah</span><span>Early access beta</span></footer>
+<nav class="mobile-nav" aria-label="Mobile navigation"></nav>
+<div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button class="icon-button close-modal" aria-label="Close dialog">×</button></div><div id="modal-body"></div></dialog>
 </body>
 </html>
