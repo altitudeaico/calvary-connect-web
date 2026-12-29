@@ -11,48 +11,86 @@
     const client=configured?sdk.createClient(config.url,config.publishableKey,{auth:{
       flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:'calvary-connect-auth-v1'
     }}):null;
-    const model={configured,phase:configured?'checking':'guest',user:null,profile:null,profileError:false,busy:false,message:'',email:'',step:'methods',intent:'signin',resendAt:0};
+    const VERSION='2027-beta-1';
+    const model={privacy:null,configured,phase:configured?'checking':'guest',user:null,profile:null,profileError:false,busy:false,message:'',email:'',step:'methods',intent:'signin',resendAt:0};
     let generation=0, listener=null, eventGeneration=0;
     const notify=()=>onChange({...model});
     const patch=v=>{Object.assign(model,v);notify()};
-    const signOutState=()=>{generation++;eventGeneration++;patch({user:null,profile:null,profileError:false,phase:'guest',busy:false,step:'methods',email:'',resendAt:0,message:''})};
+    const signOutState=()=>{generation++;eventGeneration++;patch({user:null,profile:null,privacy:null,profileError:false,phase:'guest',busy:false,step:'methods',email:'',resendAt:0,message:''})};
     const displayName=u=>String(u?.user_metadata?.full_name||u?.user_metadata?.name||'').trim().slice(0,80);
     async function refreshUser(session){
       if(!session){signOutState();return}
       const seq=++generation, expected=session.user?.id;
-      if(model.user&&model.user.id!==expected)patch({user:null,profile:null,phase:'checking'});
+      if(model.user&&model.user.id!==expected)patch({user:null,profile:null,privacy:null,phase:'checking'});
       try{
         const {data,error}=await client.auth.getUser();
         if(seq!==generation)return;
-        if(error||!data?.user||data.user.id!==expected){patch({user:null,profile:null,phase:'guest',busy:false,message:'We could not verify your sign-in. Please try again.'});return}
+        if(error||!data?.user||data.user.id!==expected){patch({user:null,profile:null,privacy:null,phase:'guest',busy:false,message:'We could not verify your sign-in. Please try again.'});return}
         const user=data.user;
-        // Only the identity verified by Supabase, not editable metadata, is used as the key.
-        patch({user:{id:user.id,email:user.email||''},phase:'signed-in',busy:false,message:'',email:'',step:'methods'});
-        // Insert on first sign-in only. Existing names are never overwritten by provider metadata.
-        const {error:insertError}=await client.from('connect_profiles').upsert(
-          {user_id:user.id,display_name:displayName(user)},{onConflict:'user_id',ignoreDuplicates:true});
-        if(seq!==generation)return;
-        if(insertError)throw insertError;
-        const {data:profile,error:readError}=await client.from('connect_profiles').select('display_name').eq('user_id',user.id).single();
-        if(seq!==generation)return;
-        if(readError)throw readError;
-        patch({profile,profileError:false});
-      }catch{if(seq===generation)patch(model.user?{profileError:true}:{phase:'guest',user:null,profile:null,busy:false,message:'We could not verify your sign-in. Please try again.'})}
+        // The identity is verified by Supabase. No profile or personal storage is
+        // activated until the person records their own account decision.
+        const id=user.id, same=model.user?.id===id;
+        patch({user:{id,email:user.email||''},phase:'signed-in',busy:false,message:'',email:'',step:'methods',...(same?{}:{privacy:null,profile:null})});
+        const privacy=await readPrivacy(id);
+        if(seq!==generation||model.user?.id!==id)return;
+        patch({privacy,profileError:false});
+        if(privacy.accepted&&!privacy.deletion)await loadProfile(id,displayName(user),seq);
+      }catch{if(seq===generation)patch(model.user?{privacy:null,profileError:true,busy:false,message:'Your privacy settings could not load. Cloud notes are paused.'}:{phase:'guest',user:null,profile:null,privacy:null,busy:false,message:'We could not verify your sign-in. Please try again.'})}
+    }
+    async function readPrivacy(id){
+      const decisions=await Promise.all(['account','sync','deletion','sync_withdrawal','sync_reset'].map(async kind=>{
+        const {data,error}=await client.from('connect_privacy_events').select('event_id,decision,policy_version').eq('user_id',id).eq('kind',kind).order('event_id',{ascending:false}).limit(1).maybeSingle();
+        if(error)throw error;return data;
+      }));
+      const [account,sync,deletion,withdrawal,reset]=decisions;
+      const withdrawn=!!withdrawal&&Number(withdrawal.event_id)>Number(reset?.event_id||0);
+      const accepted=account?.decision==='accepted'&&account.policy_version===VERSION;
+      return {accepted,sync:accepted&&sync?.decision==='enabled'&&sync.policy_version===VERSION&&Number(sync.event_id)>Number(reset?.event_id||0)&&!withdrawn&&!deletion,withdrawn,deletion:deletion?.decision==='requested'};
+    }
+    async function loadProfile(id,name,seq){
+      const {error:insertError}=await client.from('connect_profiles').upsert({user_id:id,display_name:name},{onConflict:'user_id',ignoreDuplicates:true});
+      if(seq!==generation||model.user?.id!==id)return;
+      if(insertError)throw insertError;
+      const {data:profile,error}=await client.from('connect_profiles').select('display_name').eq('user_id',id).single();
+      if(seq!==generation||model.user?.id!==id)return;
+      if(error)throw error;
+      patch({profile,profileError:false});
+    }
+    async function recordPrivacy(kind,decision,confirmed=false){
+      const id=model.user?.id, seq=generation;
+      if(!client||!id||model.busy||confirmed!==true)return false;
+      if(![['account','accepted'],['sync','enabled'],['sync','withdrawn'],['deletion','requested']].some(x=>x[0]===kind&&x[1]===decision))return false;
+      if(kind==='sync'&&(!model.privacy?.accepted||model.privacy?.deletion||model.privacy?.withdrawn))return false;
+      if(kind==='account'&&model.privacy?.deletion)return false;
+      patch({busy:true,message:''});
+      try{
+        const {error}=await client.from('connect_privacy_events').insert({user_id:id,kind:kind==='sync'&&decision==='withdrawn'?'sync_withdrawal':kind,decision,policy_version:VERSION});
+        if(error)throw error;
+        const privacy=await readPrivacy(id);
+        if(model.user?.id!==id||seq!==generation)return false;
+        patch({privacy,busy:false,message:kind==='deletion'?'Your account deletion request has been recorded.':kind==='sync'?(privacy.sync?'Cloud sync is on.':'Cloud sync is off.'): 'Your account preferences are saved.'});
+        if(kind==='account'&&privacy.accepted&&!privacy.deletion){
+          const {data,error}=await client.auth.getUser();
+          if(error||data?.user?.id!==id)throw Error('Account changed');
+          await loadProfile(id,displayName(data.user),seq);
+        }
+        return true;
+      }catch{if(model.user?.id===id&&seq===generation)patch({busy:false,privacy:null,profileError:true,message:'We could not confirm your privacy choice. Cloud sync is paused. Sign out and back in to check.'});return false}
     }
     function start(){
       if(!client){notify();return}
       // Do not await Supabase calls inside an onAuthStateChange callback; avoid lock contention.
       const r=client.auth.onAuthStateChange((event,session)=>{
         if(event==='SIGNED_OUT'||!session){signOutState();return}
-        if(model.user&&model.user.id!==session.user?.id)patch({user:null,profile:null,phase:'checking'});
+        if(model.user&&model.user.id!==session.user?.id)patch({user:null,profile:null,privacy:null,phase:'checking'});
         const eventSeq=++eventGeneration;setTimeout(()=>{if(eventSeq===eventGeneration)refreshUser(session)},0);
       });
       listener=r.data.subscription;
     }
     function methodChoice(){if(model.busy)return;patch({step:'methods',email:'',message:'',resendAt:0})}
     function emailChoice(intent='signin'){if(!enabled('email')||model.busy||model.user)return;patch({step:'email',intent:intent==='signup'?'signup':'signin',email:'',resendAt:0,message:''})}
-    async function oauth(provider){
-      if(!enabled(provider)||model.busy||model.user)return false;
+    async function oauth(provider,ageConfirmed=false){
+      if(!enabled(provider)||model.busy||model.user||ageConfirmed!==true)return false;
       patch({busy:true,message:''});
       try{
         // The PKCE callback uses this exact site origin, never an attacker-controlled return URL.
@@ -87,7 +125,7 @@
       }catch{patch({busy:false,message:'That code did not work. Check it or request another one.'});return false}
     }
     async function saveName(raw){
-      const id=model.user?.id;if(!client||!id||model.busy)return false;
+      const id=model.user?.id;if(!client||!id||model.busy||!model.privacy?.accepted||model.privacy?.deletion)return false;
       const name=String(raw||'').trim().slice(0,80);patch({busy:true,message:''});
       try{
         const {data,error}=await client.from('connect_profiles').update({display_name:name}).eq('user_id',id).select('display_name').single();
@@ -104,7 +142,10 @@
     // The sync transport never exposes the client or accepts a caller-selected account.
     const personalTransport={
       async read(id){
-        if(!client||model.user?.id!==id)throw Error('Not signed in');
+        if(!client||model.user?.id!==id||!model.privacy?.sync)throw Error('Cloud sync not enabled');
+        const privacy=await readPrivacy(id);
+        if(model.user?.id!==id)throw Error('Account changed');
+        if(!privacy.sync){patch({privacy});throw Error('Cloud sync not enabled')}
         const rows=[];for(let from=0;;from+=250){
           if(model.user?.id!==id)throw Error('Account changed');
           const {data,error}=await client.from('connect_personal_items').select('item_key,value,revision').eq('user_id',id).order('item_key').range(from,from+249);
@@ -113,15 +154,15 @@
         }return rows;
       },
       async write(id,key,value,revision){
-        if(!client||model.user?.id!==id)throw Error('Not signed in');
+        if(!client||model.user?.id!==id||!model.privacy?.sync)throw Error('Cloud sync not enabled');
         const {data,error}=await client.rpc('connect_write_personal_item',{p_user_id:id,p_key:key,p_value:value,p_expected_revision:revision});
         if(error||model.user?.id!==id)throw error||Error('Account changed');return data?.[0]||null;
       }
     };
-    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,personalTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
+    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,personalTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
   }
   const guestKey='calvary-hope-prototype-v1';
   function storageKey(user){return user?.id?'calvary-connect-device-v1:'+user.id:guestKey}
   // Shared with tests without starting a client or retrieving credentials.
-  root.ConnectAccount=Object.freeze({createAccount,validConfig,storageKey});
+  root.ConnectAccount=Object.freeze({createAccount,validConfig,storageKey,VERSION:'2027-beta-1'});
 })(typeof window==='undefined'?globalThis:window);
