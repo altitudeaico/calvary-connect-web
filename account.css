@@ -67,3 +67,8 @@
  .account-entry .account-access-actions{width:100%}
  .account-access-actions .btn{flex:1;min-width:0}
 }
+
+/* Clear, accessible privacy controls; no preselected choices. */
+.privacy-panel{display:grid;gap:10px;text-align:left;padding:16px 0;border-top:1px solid #e5e1dc}.privacy-panel h2,.privacy-panel p{margin:0}.privacy-panel h2{font-size:1.12rem}.privacy-panel p{font-size:.94rem;line-height:1.5}.privacy-panel-inner{display:grid;gap:12px}.privacy-choice{display:flex;text-align:left;align-items:flex-start;gap:10px;font-size:.94rem;line-height:1.45;padding:8px 0}.privacy-choice input{flex:none;width:22px;height:22px;margin:1px 0;accent-color:#d0441c}.privacy-choice span{flex:1}.account-legal{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;font-size:.87rem}.account-legal a,.footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}.footer{flex-wrap:wrap}
+
+.home-legal{padding:18px 0 12px;color:var(--muted)}
