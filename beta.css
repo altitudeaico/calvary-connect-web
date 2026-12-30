@@ -4,3 +4,52 @@
 .beta-notice p{margin:0;flex:1;min-width:170px;color:#555963;line-height:1.45}
 .beta-notice .btn{margin-left:auto;white-space:nowrap;min-height:30px;font-size:13px}
 @media(max-width:540px){.beta-notice{padding:10px 12px;gap:8px}.beta-notice p{min-width:130px}.beta-notice .btn{margin-left:0}}
+
+/* Sermon archive notes */
+.archive-summary{margin:16px 0}
+.archive-points{margin:0 0 18px;padding-left:20px}
+.archive-points li{margin:0 0 10px;line-height:1.5}
+
+/* Sermon library: compact, touch-friendly rows, grouped by month. */
+.word-tools{max-width:720px;display:grid;gap:8px;margin-bottom:10px}
+.word-search-label,.word-theme-label{font-weight:650;font-size:.82rem;color:var(--muted);margin:0 0 0 2px}
+.word-theme-label{margin-top:5px}
+.word-search-wrap,.word-select-wrap{position:relative}
+.word-search-wrap svg{position:absolute;width:20px;height:20px;top:50%;left:15px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.word-search-wrap .field{padding-left:44px}
+.word-tools .field{width:100%;min-height:48px;border-radius:12px;background:#fff;font-size:1rem}
+.word-select-wrap select{padding-right:36px;appearance:auto}
+.word-result-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.word-result-heading h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+.word-result-heading .btn{min-height:44px}
+.word-month{margin:0 0 20px}
+.word-month>h3{font-size:.87rem;font-weight:700;color:var(--muted);margin:0 0 9px 2px;letter-spacing:.01em}
+.word-sermon-list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.word-sermon-row{display:grid;grid-template-columns:148px minmax(0,1fr) 18px;gap:14px;align-items:center;text-decoration:none;color:inherit;padding:13px;min-height:88px;border-bottom:1px solid var(--line)}
+.word-sermon-row:last-child{border-bottom:0}
+.word-sermon-row:hover{background:#f9f9fa}
+.word-sermon-row:focus-visible{outline:2px solid #D0441C;outline-offset:-3px}
+.word-sermon-cover{position:relative;overflow:hidden;border-radius:9px;background:#222;aspect-ratio:16/9}
+.word-sermon-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.word-video-duration{position:absolute;right:4px;bottom:4px;color:#fff;background:#000b;border-radius:4px;padding:2px 4px;font-size:.66rem;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+.word-video-duration:empty{display:none}
+.word-sermon-detail h3{font-size:1.02rem;line-height:1.25;letter-spacing:-.018em;margin:0 0 3px;overflow-wrap:anywhere}
+.word-sermon-detail p{font-size:.86rem;color:var(--muted);margin:0 0 2px;line-height:1.25}
+.word-sermon-detail>span{font-size:.77rem;color:var(--muted);line-height:1.2}
+.word-sermon-detail .word-saved-mark{margin-left:7px;color:#a83a20;font-weight:650}
+.word-chevron{font-size:1.65rem;color:#92969e;text-align:right;line-height:1}
+.word-more{display:grid;justify-items:center;gap:9px;margin:0 0 22px}
+.word-more p{font-size:.83rem;color:var(--muted);margin:0}
+.word-more .btn{min-height:44px}
+.word-empty{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.word-empty p{color:var(--muted);margin:8px 0 0}
+.word-moments{margin-top:16px}
+.word-moments h2{font-size:1.18rem;margin:0 0 5px}
+.word-moment-list{margin-top:12px}
+.word-moment{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) 16px;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;padding:12px 0;min-height:48px;font:inherit;cursor:pointer}
+.word-moment:last-child{border-bottom:0}
+.word-moment-time{font-size:.84rem;color:#a83a20;font-variant-numeric:tabular-nums;font-weight:700}
+.word-moment>span:last-child{font-size:.75rem;color:#a83a20}
+@media(min-width:800px){.word-tools{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:14px}.word-search-label{grid-column:1;grid-row:1}.word-theme-label{grid-column:2;grid-row:1;margin-top:0}.word-search-wrap{grid-column:1;grid-row:2}.word-select-wrap{grid-column:2;grid-row:2}.word-results{max-width:920px}}
+@media(max-width:540px){.word-sermon-row{grid-template-columns:112px minmax(0,1fr) 14px;gap:11px;padding:11px;min-height:92px}.word-sermon-detail h3{font-size:.93rem}.word-sermon-detail p{font-size:.8rem}.word-sermon-detail>span{font-size:.74rem}}
+@media(max-width:360px){.word-sermon-row{grid-template-columns:94px minmax(0,1fr) 12px;gap:8px;padding:9px}}

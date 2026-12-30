@@ -4,6 +4,35 @@
 const churchOrigin='https://calvaryhephzibah.co.uk';
 const legacyFeedItems=feedItems.slice();
 const roundupCatalog=new Map([[roundupSnapshot.id,roundupSnapshot]]);
+// Archive sermons are a separate, bundled catalogue. A live Sunday roundup always wins,
+// and archive records never enter the roundup cache.
+const archiveCatalog=new Map((typeof sermonArchive==='undefined'?[]:sermonArchive).map(s=>[s.id,s]));
+function catalogRecord(id){
+ const live=roundupCatalog.get(id),archived=archiveCatalog.get(id);
+ if(!live||!archived)return live||archived;
+ // Prefer the live roundup; use only missing public information from the archive.
+ const videoId=live.videoId||archived.videoId;
+ return {...live,poster:live.poster||archived.poster,videoId,scripture:live.scripture||archived.scripture,
+  theme:archived.theme,collections:archived.collections,scriptures:archived.scriptures,
+  moments:videoId===archived.videoId?archived.moments:[],
+  ...(!live.teaching?.length?{points:archived.points,summary:live.summary||archived.summary}:{}),
+ };
+}
+function browseCatalog(){
+ return [...new Set([...archiveCatalog.keys(),...roundupCatalog.keys()])].map(catalogRecord)
+  .filter(s=>s.poster).sort((a,b)=>b.dateIso.localeCompare(a.dateIso));
+}
+function searchText(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[–—]/g,'-').replace(/[’‘]/g,"'");}
+function browseSermons(query='',collection='all'){
+ const terms=searchText(query).trim().split(/\s+/).filter(Boolean);
+ return browseCatalog().filter(s=>{
+  if(collection!=='all'&&!s.collections?.includes(collection))return false;
+  const archived=archiveCatalog.get(s.id);
+  const fields=[s.title,s.speaker,s.date,s.dateIso,s.scripture,s.summary,s.theme,...(s.points||[]),...(s.scriptures||[]),...(s.teaching||[]).flat(),...((typeof sermonCollections==='undefined'?[]:sermonCollections).filter(x=>s.collections?.includes(x.id)).map(x=>x.label)),archived?.title,archived?.speaker,archived?.summary,...(archived?.points||[])];
+  const haystack=searchText(fields.filter(Boolean).join(' '));
+  return terms.every(term=>haystack.includes(term));
+ });
+}
 const roundupCacheKey='calvary-connect-roundups-beta-v1';
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const ukClock=new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/London'});
@@ -54,7 +83,7 @@ function visibleRoundupFeed(now=new Date()){
 const localMedia20=new Set(['V01','V02']);
 function localRoundupPoster(i){return i.id.startsWith('20-dec-2026-')&&localMedia20.has(i.id.slice('20-dec-2026-'.length))?'assets/feed/'+i.id+'.webp':i.poster}
 function sermonPoster(s){return s.id==='20-dec-2026'?'assets/sermon-20.webp':s.poster}
-function eligibleCatalog(){return [...roundupCatalog.values()].filter(s=>s.id!=='13-dec-2026'&&s.id!=='29-nov-2026'&&s.poster).sort((a,b)=>b.dateIso.localeCompare(a.dateIso))}
+function eligibleCatalog(){return browseCatalog().filter(s=>s.id!=='13-dec-2026'&&s.id!=='29-nov-2026')}
 function updateFeed(){const current=visibleRoundupFeed().map(i=>{const old=legacyFeedItems.find(x=>x.source===i.source);return old?{...i,id:old.id,poster:old.poster}:i}),urls=new Set(current.map(i=>i.source));const legacy=legacyFeedItems.filter(i=>!urls.has(i.source));feedItems.splice(0,feedItems.length,...current,...legacy)}
 async function fetchRoundup(info){const signal=AbortSignal.timeout(6500);const response=await fetch(churchOrigin+'/roundups/'+info.id+'/',{cache:'no-store',credentials:'omit',signal});if(!response.ok)throw Error('Not available');return loadRoundupHtml(await response.text(),info)}
 let contentRefreshBusy=false,contentLastChecked=0,contentLive=false,contentStatus='Checking for new content…';
@@ -86,7 +115,7 @@ const savedArchiveAttempts=new Map();
 let savedArchiveBusy=false;
 async function fetchSavedRoundups(ids){
  if(savedArchiveBusy)return;
- const targets=[...new Set(ids)].filter(id=>validRoundupId(id)&&!roundupCatalog.has(id)&&!['13-dec-2026','29-nov-2026'].includes(id)&&Date.now()-(savedArchiveAttempts.get(id)||0)>300000).slice(0,12);
+ const targets=[...new Set(ids)].filter(id=>validRoundupId(id)&&!catalogRecord(id)&&!['13-dec-2026','29-nov-2026'].includes(id)&&Date.now()-(savedArchiveAttempts.get(id)||0)>300000).slice(0,12);
  if(!targets.length)return;
  savedArchiveBusy=true;
  const results=await Promise.allSettled(targets.map(id=>{
