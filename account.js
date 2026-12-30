@@ -12,16 +12,17 @@
       flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:'calvary-connect-auth-v1'
     }}):null;
     const ACCOUNT_VERSION='2027-beta-2', SYNC_VERSION='2027-beta-1';
-    const model={privacy:null,configured,phase:configured?'checking':'guest',user:null,profile:null,profileError:false,busy:false,message:'',email:'',step:'methods',intent:'signin',resendAt:0};
-    let generation=0, listener=null, eventGeneration=0;
+    const newsletterEnabled=configured&&config.newsletterEnabled===true;
+    const model={newsletterEnabled,newsletter:{available:false,state:'unknown'},privacy:null,configured,phase:configured?'checking':'guest',user:null,profile:null,profileError:false,busy:false,message:'',email:'',step:'methods',intent:'signin',resendAt:0};
+    let generation=0, listener=null, eventGeneration=0, newsletterSeq=0;
     const notify=()=>onChange({...model});
     const patch=v=>{Object.assign(model,v);notify()};
-    const signOutState=()=>{generation++;eventGeneration++;patch({user:null,profile:null,privacy:null,profileError:false,phase:'guest',busy:false,step:'methods',email:'',resendAt:0,message:''})};
+    const signOutState=()=>{generation++;eventGeneration++;newsletterSeq++;patch({newsletter:{available:false,state:'unknown'},user:null,profile:null,privacy:null,profileError:false,phase:'guest',busy:false,step:'methods',email:'',resendAt:0,message:''})};
     const displayName=u=>String(u?.user_metadata?.full_name||u?.user_metadata?.name||'').trim().slice(0,80);
     async function refreshUser(session){
       if(!session){signOutState();return}
       const seq=++generation, expected=session.user?.id;
-      if(model.user&&model.user.id!==expected)patch({user:null,profile:null,privacy:null,phase:'checking'});
+      if(model.user&&model.user.id!==expected)patch({newsletter:{available:false,state:'unknown'},user:null,profile:null,privacy:null,phase:'checking'});
       try{
         const {data,error}=await client.auth.getUser();
         if(seq!==generation)return;
@@ -30,11 +31,12 @@
         // The identity is verified by Supabase. No profile or personal storage is
         // activated until the person records their own account decision.
         const id=user.id, same=model.user?.id===id;
-        patch({user:{id,email:user.email||''},phase:'signed-in',busy:false,message:'',email:'',step:'methods',...(same?{}:{privacy:null,profile:null})});
+        patch({user:{id,email:user.email||''},phase:'signed-in',busy:false,message:'',email:'',step:'methods',...(same?{}:{privacy:null,profile:null,newsletter:{available:false,state:'unknown'}})});
         const privacy=await readPrivacy(id);
         if(seq!==generation||model.user?.id!==id)return;
         patch({privacy,profileError:false});
-        if(privacy.accepted&&!privacy.deletion)await loadProfile(id,displayName(user),seq);
+        if(privacy.accepted&&!privacy.deletion){await loadProfile(id,displayName(user),seq);if(seq===generation&&!model.busy)void newsletterAction('status');}
+        else if(!privacy.deletion&&seq===generation&&!model.busy)void newsletterAction('availability');
       }catch{if(seq===generation)patch(model.user?{privacy:null,profileError:true,busy:false,message:'Your privacy settings could not load. Cloud notes are paused.'}:{phase:'guest',user:null,profile:null,privacy:null,busy:false,message:'We could not verify your sign-in. Please try again.'})}
     }
     async function readPrivacy(id){
@@ -77,12 +79,38 @@
         return true;
       }catch{if(model.user?.id===id&&seq===generation)patch({busy:false,privacy:null,profileError:true,message:'We could not confirm your privacy choice. Cloud sync is paused. Sign out and back in to check.'});return false}
     }
+    async function newsletterAction(action){
+      const id=model.user?.id;
+      if(!newsletterEnabled||!client?.functions||!id||!model.privacy||model.privacy.deletion||!['availability','status','subscribe','account_only','unsubscribe'].includes(action))return false;
+      if(action!=='availability'&&!model.privacy.accepted)return false;
+      const changing=['subscribe','account_only','unsubscribe'].includes(action);
+      if(changing&&!model.newsletter.available)return false;
+      if(model.busy)return false;
+      const seq=++newsletterSeq;
+      if(changing)patch({busy:true,message:'',newsletter:{available:true,state:'pending'}});
+      else if(action==='availability')patch({newsletter:{available:false,state:'checking'}});
+      try{
+        const {data,error}=await client.functions.invoke('connect-newsletter',{body:{action,version:'2027-newsletter-1'}});
+        if(seq!==newsletterSeq||model.user?.id!==id||model.privacy?.deletion)return false;
+        if(error||!data||!['unknown','not_set','pending','failed','on','off','suppressed'].includes(data.state))throw Error('Email status not confirmed');
+        patch({newsletter:{available:data.available===true,state:data.state},...(changing?{busy:false,message:!data.available?'Email updates are not ready yet. Your account is saved.':data.state==='on'?'Email updates are on.':data.state==='off'?'Your email preference is saved.':data.state==='suppressed'?'Email updates remain paused because of a previous opt-out.':data.state==='pending'?'Your email preference is being checked.':'We could not confirm your email preference. Please try again.'}:{})});
+        return data.available===true&&(action==='availability'||['on','off','suppressed'].includes(data.state));
+      }catch{if(seq===newsletterSeq&&model.user?.id===id)patch({newsletter:{available:false,state:'unknown'},...(changing?{busy:false,message:'We could not confirm your email preference. Please try again.'}:{})});return false}
+    }
+    async function finishSignup(choice){
+      const id=model.user?.id, ready=newsletterEnabled&&model.newsletter.available;
+      if(!id||model.privacy?.accepted||!['subscribe','account_only'].includes(choice)||(choice==='subscribe'&&!ready))return false;
+      if(!await recordPrivacy('account','accepted',true)||model.user?.id!==id)return false;
+      if(ready)return newsletterAction(choice);
+      if(newsletterEnabled)void newsletterAction('status');
+      return true;
+    }
     function start(){
       if(!client){notify();return}
       // Do not await Supabase calls inside an onAuthStateChange callback; avoid lock contention.
       const r=client.auth.onAuthStateChange((event,session)=>{
         if(event==='SIGNED_OUT'||!session){signOutState();return}
-        if(model.user&&model.user.id!==session.user?.id)patch({user:null,profile:null,privacy:null,phase:'checking'});
+        if(model.user&&model.user.id!==session.user?.id)patch({newsletter:{available:false,state:'unknown'},user:null,profile:null,privacy:null,phase:'checking'});
         const eventSeq=++eventGeneration;setTimeout(()=>{if(eventSeq===eventGeneration)refreshUser(session)},0);
       });
       listener=r.data.subscription;
@@ -159,7 +187,7 @@
         if(error||model.user?.id!==id)throw error||Error('Account changed');return data?.[0]||null;
       }
     };
-    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,personalTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
+    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
   }
   const guestKey='calvary-hope-prototype-v1';
   function storageKey(user){return user?.id?'calvary-connect-device-v1:'+user.id:guestKey}
