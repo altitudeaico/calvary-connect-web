@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f7f8">
+<title>Connect • Email integration check</title>
+<link rel="icon" href="/assets/calvary-logo.png">
+<style>
+:root{color-scheme:light;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#141417;background:#f6f7f8}*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:460px;margin:36px auto}a{color:#b83917;font-weight:600}header{display:flex;align-items:center;gap:10px;margin:32px 0 18px}header img{width:48px;height:48px;object-fit:contain}header strong{font-size:22px;letter-spacing:-1px}section{background:#fff;border:1px solid #e8e9eb;border-radius:24px;box-shadow:0 10px 40px #0b0b0e08;padding:24px}h1{font-size:26px;line-height:1.15;letter-spacing:-.7px;margin:0 0 12px}p{color:#555;line-height:1.5}button{border:0;border-radius:14px;background:#c43e19;color:#fff;font:600 16px inherit;font-size:16px;font-weight:650;padding:15px;width:100%;cursor:pointer}button:disabled{opacity:.45;cursor:default}#status{display:block;background:#f6f7f8;padding:14px;border-radius:12px;margin:18px 0 0;font-size:14px;line-height:1.5}#status.success{background:#e5f4e9;color:#235d38}#status.error{background:#fff1eb;color:#8e3419}small{display:block;margin-top:16px;color:#666;line-height:1.5}footer{margin-top:24px;font-size:13px}
+</style>
+<script defer src="/vendor/supabase-2.121.0.js"></script>
+<script defer src="/account-config.js"></script>
+</head>
+<body><main>
+<a href="/#account">‹ Back to Connect</a>
+<header><img src="/assets/calvary-logo.png" alt=""><strong>CONNECT</strong></header>
+<section>
+<h1>Email integration check</h1>
+<p>For the approved test account only. This checks whether Connect can securely read your email contact from the church's email provider.</p>
+<button id="check" disabled>Check connection</button>
+<p id="status" role="status" aria-live="polite">Checking your Connect sign-in…</p>
+<small>No email is sent. No contact or email subscription will be created or changed.</small>
+</section>
+<footer><a href="/privacy/">Privacy notice</a></footer>
+</main>
+<script>
+window.addEventListener('DOMContentLoaded', async ()=>{
+ const status=document.getElementById('status'),button=document.getElementById('check');
+ const show=(message,kind='')=>{status.textContent=message;status.className=kind};
+ try{
+  const c=window.CONNECT_AUTH_CONFIG;
+  if(!window.supabase?.createClient||!c)throw new Error('Configuration unavailable');
+  const client=window.supabase.createClient(c.url,c.publishableKey,{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true,storageKey:'calvary-connect-auth-v1'}});
+  const {data,error}=await client.auth.getUser();
+  if(error||!data?.user){show('Please sign in to Connect first using your approved account, then return here.','error');return}
+  show('Signed in. Select Check connection to start the read-only test.');button.disabled=false;
+  button.addEventListener('click',async ()=>{
+   button.disabled=true;show('Checking the secure connection…');
+   try{
+    const {data,error}=await client.functions.invoke('connect-newsletter',{body:{action:'pilot_probe',version:'2027-newsletter-1'}});
+    if(error)throw new Error('Request failed');
+    if(data?.connected===true)show('Connection successful. Connect can securely communicate with the church email provider. No records were changed.','success');
+    else if(data?.available===false)show('Test not available. Check that the pilot configuration is active and that you are signed in to the approved account.','error');
+    else if(data?.connected===false){const reason=/^(400|401|403|404|422|429|500|503)$/.test(data.reason)?' (provider status '+data.reason+')':'';show('The email provider connection could not be verified'+reason+'. Please share this status with the Connect team.','error')}
+    else show('Could not verify the connection. Please contact the Connect team.','error');
+   }catch{show('Could not complete the secure check. Please sign in again or contact the Connect team.','error')}
+   finally{button.disabled=false}
+  });
+ }catch{show('Connect could not load. Please return to the app and try again.','error')}
+});
+</script>
+</body></html>
