@@ -11,7 +11,7 @@
     const client=configured?sdk.createClient(config.url,config.publishableKey,{auth:{
       flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true,storageKey:'calvary-connect-auth-v1'
     }}):null;
-    const VERSION='2027-beta-1';
+    const ACCOUNT_VERSION='2027-beta-2', SYNC_VERSION='2027-beta-1';
     const model={privacy:null,configured,phase:configured?'checking':'guest',user:null,profile:null,profileError:false,busy:false,message:'',email:'',step:'methods',intent:'signin',resendAt:0};
     let generation=0, listener=null, eventGeneration=0;
     const notify=()=>onChange({...model});
@@ -44,8 +44,8 @@
       }));
       const [account,sync,deletion,withdrawal,reset]=decisions;
       const withdrawn=!!withdrawal&&Number(withdrawal.event_id)>Number(reset?.event_id||0);
-      const accepted=account?.decision==='accepted'&&account.policy_version===VERSION;
-      return {accepted,sync:accepted&&sync?.decision==='enabled'&&sync.policy_version===VERSION&&Number(sync.event_id)>Number(reset?.event_id||0)&&!withdrawn&&!deletion,withdrawn,deletion:deletion?.decision==='requested'};
+      const accepted=account?.decision==='accepted'&&[ACCOUNT_VERSION,SYNC_VERSION].includes(account.policy_version);
+      return {accepted,sync:accepted&&sync?.decision==='enabled'&&sync.policy_version===SYNC_VERSION&&Number(sync.event_id)>Number(reset?.event_id||0)&&!withdrawn&&!deletion,withdrawn,deletion:deletion?.decision==='requested'};
     }
     async function loadProfile(id,name,seq){
       const {error:insertError}=await client.from('connect_profiles').upsert({user_id:id,display_name:name},{onConflict:'user_id',ignoreDuplicates:true});
@@ -64,7 +64,7 @@
       if(kind==='account'&&model.privacy?.deletion)return false;
       patch({busy:true,message:''});
       try{
-        const {error}=await client.from('connect_privacy_events').insert({user_id:id,kind:kind==='sync'&&decision==='withdrawn'?'sync_withdrawal':kind,decision,policy_version:VERSION});
+        const {error}=await client.from('connect_privacy_events').insert({user_id:id,kind:kind==='sync'&&decision==='withdrawn'?'sync_withdrawal':kind,decision,policy_version:kind==='account'?ACCOUNT_VERSION:SYNC_VERSION});
         if(error)throw error;
         const privacy=await readPrivacy(id);
         if(model.user?.id!==id||seq!==generation)return false;
@@ -89,8 +89,8 @@
     }
     function methodChoice(){if(model.busy)return;patch({step:'methods',email:'',message:'',resendAt:0})}
     function emailChoice(intent='signin'){if(!enabled('email')||model.busy||model.user)return;patch({step:'email',intent:intent==='signup'?'signup':'signin',email:'',resendAt:0,message:''})}
-    async function oauth(provider,ageConfirmed=false){
-      if(!enabled(provider)||model.busy||model.user||ageConfirmed!==true)return false;
+    async function oauth(provider){
+      if(!enabled(provider)||model.busy||model.user)return false;
       patch({busy:true,message:''});
       try{
         // The PKCE callback uses this exact site origin, never an attacker-controlled return URL.
@@ -164,5 +164,5 @@
   const guestKey='calvary-hope-prototype-v1';
   function storageKey(user){return user?.id?'calvary-connect-device-v1:'+user.id:guestKey}
   // Shared with tests without starting a client or retrieving credentials.
-  root.ConnectAccount=Object.freeze({createAccount,validConfig,storageKey,VERSION:'2027-beta-1'});
+  root.ConnectAccount=Object.freeze({createAccount,validConfig,storageKey,VERSION:'2027-beta-2',SYNC_VERSION:'2027-beta-1'});
 })(typeof window==='undefined'?globalThis:window);
