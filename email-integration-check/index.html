@@ -45,7 +45,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
  const actions=()=>{button.disabled=busy;subscribe.disabled=busy||!pref||pref.paused||!approved.checked||pref.tagged;unsubscribe.disabled=busy||!pref||!pref.tagged};
  const renderPreference=()=>{
   panel.hidden=false;
-  preferenceStatus.textContent=pref.paused?'Your email updates are paused by a previous opt-out.':pref.tagged?'Email updates are on.':'Email updates are off.';
+  preferenceStatus.textContent=pref.paused?(pref.reason==='unconfirmed'?'Your email permission status could not be confirmed. Updates are paused for safety.':'GHL has an active Do Not Disturb setting for your email. Updates are paused.'):pref.tagged?'Email updates are on.':'Email updates are off.';
   actions();
  };
  const invoke=async(action)=>{
@@ -74,7 +74,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
    if(!valid)return;
    if(action==='subscribe'&&result.state==='on'&&pref.tagged&&!pref.paused)show('Success. Your email subscription has been saved and independently verified in GHL.','success');
    else if(action==='unsubscribe'&&result.state==='off'&&!pref.tagged)show('Success. Your email subscription has been removed and independently verified in GHL.','success');
-   else if(pref.paused)show('Email paused because of a previous opt-out. Connect did not override it.','error');
+   else if(pref.paused)show('Email updates are paused. Connect did not override GHL’s permission settings.','error');
    else show('The provider did not confirm the requested change. Contact the Connect team.','error');
   }catch{pref=null;panel.hidden=true;show('The change could not be confirmed. Contact the Connect team before retrying.','error')}
   finally{busy=false;approved.checked=false;actions()}
