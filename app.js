@@ -63,13 +63,14 @@ function syncConflicts(){
  pendingSyncConflict={key:c.key,revision:c.revision};
 }
 let pendingSyncConflict=null;
-let messageModule=null;
+let messageModule=null,pushModule=null;
 let accountService=null, accountModel={configured:false,phase:'guest',user:null,profile:null,busy:false,message:'',step:'methods'};
 function updateAccount(model){
   const nextKey=ConnectAccount.storageKey(model.user&&model.privacy?.sync&&!model.privacy?.deletion?model.user:null),changed=nextKey!==currentStateKey;
   const wasSync=!!accountModel.privacy?.sync, canSync=!!model.user&&!!model.privacy?.sync&&!model.privacy?.deletion;
   accountModel=model;
   messageModule?.accountChanged(model);
+  pushModule?.accountChanged(model);
   if(changed||wasSync!==canSync){
     personalSync?.stop();personalSync=null;pendingSyncConflict=null;personalStatus={status:'loading',pending:0,conflicts:[]};
     currentStateKey=nextKey;state=loadDeviceState(nextKey);replyTo=null;pendingBroadcast=null;closeModal();
@@ -442,7 +443,7 @@ function likedMediaSection(){const missing=state.feedLiked.filter(id=>!feedItems
 function social(){return back('Back to Media','media')+heading('Calvary on social media','Follow Calvary and share our content through the platforms you use.')+'<div class="card task-list">'+socials.map(s=>'<a class="task-row social-row" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer"><span class="task-icon">'+icon(s.name==='YouTube'?'media':'social')+'</span><div><h3>'+s.name+'</h3><p>'+esc(s.handle)+' · '+esc(s.description)+'</p></div><span class="social-open">Open</span></a>').join('')+'</div><section class="section"><div class="card side-card"><h2>Watch Calvary’s sermons in the app</h2><p>You do not need to leave the app to open a sermon player.</p>'+go('Browse sermons','word','secondary')+'</div></section>'}
 
 function betaNotice(){return '<aside class="beta-notice"><strong>'+icon('info')+'Early access</strong><p>Explore Connect. Google sign-in is for approved testers only. Use sample notes only.</p>'+go('About this beta','beta-info','link')+'</aside>'}
-function betaInfo(){return heading('About this beta','We are testing Calvary Connect before opening registration to the wider church.')+'<section class="card side-card"><h2>What you can use</h2><p>Watch sermons, read study notes, explore media and weekly meetings, and visit Calvary’s official giving page. Approved testers can sign in with Google and try saved sermons and sample study notes.</p><h2>Test accounts and data</h2><p>Google and Supabase verify your name and email. Connect saves your profile only after your account confirmation. Cloud study storage is optional and requires a separate choice. Guest selections stay in this browser. Signed-in notes are also cached on the device. Do not use shared devices or enter confidential information. Your email choice is part of setting up your Connect account.</p><h2>Not available yet</h2><p>Messages is an invitation-only pilot for individually approved accounts. Scheduled broadcasts, phone notifications and private prayer requests are not available. Manage email updates in My account. You can request account removal in My account or contact Calvary for support.</p>'+external('Visit Calvary','https://calvaryhephzibah.co.uk/','secondary')+'</section>'}
+function betaInfo(){return heading('About this beta','We are testing Calvary Connect before opening registration to the wider church.')+'<section class="card side-card"><h2>What you can use</h2><p>Watch sermons, read study notes, explore media and weekly meetings, and visit Calvary’s official giving page. Approved testers can sign in with Google and try saved sermons and sample study notes.</p><h2>Test accounts and data</h2><p>Google and Supabase verify your name and email. Connect saves your profile only after your account confirmation. Cloud study storage is optional and requires a separate choice. Guest selections stay in this browser. Signed-in notes are also cached on the device. Do not use shared devices or enter confidential information. Your email choice is part of setting up your Connect account.</p><h2>Not available yet</h2><p>Messages is an invitation-only pilot for individually approved accounts. Opt-in phone notifications are part of the messaging pilot. Scheduled broadcasts and private prayer requests are not available. Manage email updates in My account. You can request account removal in My account or contact Calvary for support.</p>'+external('Visit Calvary','https://calvaryhephzibah.co.uk/','secondary')+'</section>'}
 function betaUnavailable(){const title=routes[route]||'Messages';return heading(title,'This feature is not live in the beta.')+'<section class="card side-card"><h2>Stay connected</h2><p>Follow Calvary’s social channels or see the regular weekly gatherings. No message or notification can be sent from this screen.</p>'+go('Weekly meetings','connect','primary')+go('Calvary on social media','social','secondary')+'</section>'}
 routes['beta-info']='About this beta';
 Object.assign(routes,{'my-notes':'My notes','my-saved':'Saved sermons','my-plan':'My weekly plan','my-liked':'Liked media'});
@@ -481,6 +482,7 @@ function render(opts={}){
  if(opts.scroll){const pos=Math.max(0,opts.position||0);if(isDetail()){main.scrollTop=pos;window.scrollTo({top:0,behavior:'instant'})}else{main.scrollTop=0;window.scrollTo({top:pos,behavior:'instant'})}main.focus({preventScroll:true})}
  saveCurrentNav();
  messageModule?.rendered();
+ pushModule?.rendered();
 }
 function navigate(to,newTab=null,replace=false){
  if(!views[to])to='home';
@@ -507,7 +509,7 @@ function toggleEvent(id){if(state.events.includes(id)){state.events=state.events
 function copy(s,success){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(s).then(()=>toast(success)).catch(()=>openModal('Copy text','<textarea class="field" readonly>'+esc(s)+'</textarea>'))}else openModal('Copy text','<textarea class="field" readonly>'+esc(s)+'</textarea>')}
 function saveNote(key,value){if(!ConnectPersonalSync.valid('note:'+key,value))return false;state[key]=value;const ok=persist();const st=document.getElementById(key+'-status');if(st)st.textContent=ok?(accountModel.user?syncText():'Saved on this device.'):'Unable to save on this device. Copy your notes to keep them.';return ok}
 document.addEventListener('click',e=>{
- if(messageModule?.click(e))return;
+ if(pushModule?.click(e)||messageModule?.click(e))return;
  const nav=e.target.closest('[data-go]');if(nav){e.preventDefault();navigate(nav.dataset.go);return}
  const b=e.target.closest('[data-action]');if(!b)return;e.preventDefault();const {action,id}=b.dataset;
  if(['account-email','account-apple','account-resend','account-copy-email','prayer-support','devotional-complete','read-announcement','read-all','amen','reply','cancel-reply','chat-options','copy-chat','report-chat','confirm-broadcast','cancel-broadcast','delete-broadcast'].includes(action)){return}
@@ -519,7 +521,7 @@ document.addEventListener('click',e=>{
  case 'account-email':accountService?.emailChoice(route==='signup'?'signup':'signin');break;
  case 'account-methods':accountService?.methodChoice();break;
  case 'account-resend':accountService?.requestCode(accountModel.email);break;
- case 'account-signout':accountService?.signOut();break;
+ case 'account-signout':void (async()=>{if(pushModule)await Promise.race([pushModule.revoke(),new Promise(r=>setTimeout(r,4000))]);await accountService?.signOut()})();break;
  case 'newsletter-on':void accountService?.newsletterAction('subscribe');break;
  case 'newsletter-off':void accountService?.newsletterAction('unsubscribe');break;
  case 'newsletter-refresh':void accountService?.newsletterAction('status');break;
@@ -602,12 +604,14 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='broadcast-form'){e.preventDefault();reviewBroadcast(e.target);return}
 });
 document.addEventListener('change',e=>{
+ if(pushModule?.input(e))return;
  messageModule?.input(e);
  if(e.target.id==='sermon-theme'){wordTheme=sermonCollections.some(c=>c.id===e.target.value)?e.target.value:'all';wordLimit=10;updateWordResults()}
  if(e.target.dataset.pref)return;
  if(e.target.name==='delivery-timing'){const isScheduled=e.target.value==='schedule';const field=document.getElementById('schedule-time');if(field){field.hidden=!isScheduled;const dt=document.getElementById('broadcast-date');dt.required=isScheduled;dt.disabled=!isScheduled}}
 });
 document.addEventListener('input',e=>{
+ if(pushModule?.input(e))return;
  messageModule?.input(e);
  if(e.target.dataset.note)saveNote(e.target.dataset.note,e.target.value);
  if(e.target.id==='chat-message'){e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,135)+'px';}
@@ -630,10 +634,12 @@ window.addEventListener('focus',()=>void personalSync?.sync());
 setInterval(()=>{if(!document.hidden)void personalSync?.sync()},45000);
 if(betaAuthError)history.replaceState(null,'',location.pathname+'#account');else if(new URLSearchParams(location.search).has('code'))history.replaceState(null,'',location.pathname+location.search+'#account');
 Object.assign(iconPaths,{reply:'<path d="m9 10-5 5 5 5M4 15h10a6 6 0 0 0 6-6V5"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',send:'<path d="m5 12 15-8-6 16-3-7-6-1zm6 1 9-9"/>',link:'<path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/>'});
-messageModule=typeof ConnectMessagesUI!=='undefined'?ConnectMessagesUI.create({esc,icon,go,heading,account:()=>accountModel,transport:()=>accountService?.messagingTransport,route:()=>route,render:()=>render(),toast,openModal,closeModal,copy,validLink:r=>!!views[r]&&(isSermonRoute(r)||['sunday','prayer','bible-study'].includes(r)),linkTitle:r=>isSermonRoute(r)?sermonForRoute(r).title:routes[r],links:()=>[...eligibleCatalog().slice(0,12).map(s=>({route:roundupRoute(s.id),label:s.title})),{route:'sermon',label:sermon.title},{route:'sermon-nov',label:novSermon.title},...events.map(e=>({route:e.route,label:e.title}))]}):null;
+pushModule=typeof ConnectPushUI!=='undefined'?ConnectPushUI.create({esc,icon,account:()=>accountModel,transport:()=>accountService?.pushTransport,route:()=>route,joined:()=>!!messageModule?.joined()}):null;
+messageModule=typeof ConnectMessagesUI!=='undefined'?ConnectMessagesUI.create({esc,icon,go,heading,account:()=>accountModel,transport:()=>accountService?.messagingTransport,route:()=>route,render:()=>render(),toast,openModal,closeModal,copy,pushPanel:()=>pushModule?.panel()||'',revokePush:()=>pushModule?.revoke(),validLink:r=>!!views[r]&&(isSermonRoute(r)||['sunday','prayer','bible-study'].includes(r)),linkTitle:r=>isSermonRoute(r)?sermonForRoute(r).title:routes[r],links:()=>[...eligibleCatalog().slice(0,12).map(s=>({route:roundupRoute(s.id),label:s.title})),{route:'sermon',label:sermon.title},{route:'sermon-nov',label:novSermon.title},...events.map(e=>({route:e.route,label:e.title}))]}):null;
 syncLocation();
 accountService=ConnectAccount.createAccount(window.CONNECT_AUTH_CONFIG,window.supabase,location,updateAccount);
 accountService.start();
+void pushModule?.register();
 refreshRoundups(true);
 setInterval(()=>{if(!document.hidden)refreshRoundups()},300000);
 

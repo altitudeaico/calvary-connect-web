@@ -9,6 +9,10 @@
 <title>Calvary Connect</title>
 <meta name="description" content="Calvary Connect — your church throughout the week.">
 <link rel="icon" href="assets/calvary-logo.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="apple-touch-icon" href="assets/push/connect-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Connect">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="experience.css">
 <link rel="stylesheet" href="social-feed.css">
@@ -16,6 +20,7 @@
 <link rel="stylesheet" href="beta.css?v=archive2">
 <link rel="stylesheet" href="ux.css?v=1">
 <link rel="stylesheet" href="messages.css?v=1">
+<link rel="stylesheet" href="push.css?v=1">
 <script defer src="feed-data.js"></script>
 <script defer src="content-snapshot.js?v=beta1"></script>
 <script defer src="sermon-archive-2026.js?v=1"></script>
@@ -23,10 +28,11 @@
 <script defer src="vendor/supabase-2.121.0.js"></script>
 <script defer src="account-config.js?v=native-email1"></script>
 <script defer src="messages-data.js?v=1"></script>
-<script defer src="account.js?v=messages1"></script>
+<script defer src="account.js?v=push1"></script>
 <script defer src="personal-sync.js"></script>
-<script defer src="messages-ui.js?v=1"></script>
-<script defer src="app.js?v=messages1"></script>
+<script defer src="messages-ui.js?v=push1"></script>
+<script defer src="push-ui.js?v=1"></script>
+<script defer src="app.js?v=push1"></script>
 </head>
 <body>
 <header class="app-header">

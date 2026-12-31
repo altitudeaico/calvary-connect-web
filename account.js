@@ -187,8 +187,16 @@
         if(error||model.user?.id!==id)throw error||Error('Account changed');return data?.[0]||null;
       }
     };
+    const pushTransport=client?async body=>{
+      const id=model.user?.id;if(!id||!client.functions)throw Error('Sign in first.');
+      if(body.action!=='disable'&&(!model.privacy?.accepted||model.privacy?.deletion))throw Error('Confirm your account first.');
+      const {data,error}=await client.functions.invoke('connect-push',{body});
+      if(model.user?.id!==id)throw Error('Account changed.');
+      if(error||!data){let m='Notification service unavailable. Try again.';try{const v=await error?.context?.json();if(typeof v?.error==='string')m=v.error}catch{}throw Error(m)}
+      return data;
+    }:null;
     const messagingTransport=typeof ConnectMessagesData!=="undefined"&&client?ConnectMessagesData.create(client,()=>model):null;
-    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,messagingTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
+    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,messagingTransport,pushTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
   }
   const guestKey='calvary-hope-prototype-v1';
   function storageKey(user){return user?.id?'calvary-connect-device-v1:'+user.id:guestKey}

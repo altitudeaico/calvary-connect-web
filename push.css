@@ -1,0 +1,9 @@
+.cp-card{margin:16px 0}.cp-title{display:flex;align-items:center;gap:13px;margin-bottom:11px}.cp-title h2{margin:0!important;font-size:1.19rem}.cp-title p{margin:3px 0 0!important;font-size:.86rem;color:var(--muted)}
+.cp-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:#fae5d9;color:#a9361c;flex:none}.cp-icon svg{width:24px;height:24px}
+.cp-options{border-top:1px solid var(--line);margin:14px 0 18px}.cp-option{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);font-size:.95rem;font-weight:600}
+.cp-option input{appearance:none;flex:none;width:48px;height:29px;border-radius:40px;background:#cbc9c6;position:relative;border:none;cursor:pointer;transition:background .17s}
+.cp-option input::before{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:white;box-shadow:0 1px 5px #0002;transition:transform .17s}
+.cp-option input:checked{background:#b6381c}.cp-option input:checked::before{transform:translateX(19px)}
+.cp-option input:focus-visible{outline:3px solid #a9361c;outline-offset:3px}.cp-option input:disabled{opacity:.6}
+.cp-card .btn{width:100%;margin:5px 0;justify-content:center;min-height:46px}.cp-actions{display:flex;gap:10px;flex-wrap:wrap}.cp-actions .btn{flex:1;min-width:180px}.cp-small{font-size:.78rem!important;color:var(--muted);margin:12px 0 0!important}
+.cp-status{background:#f5f1eb;padding:11px 13px;border-radius:11px;font-size:.86rem;margin-top:10px!important}.cp-steps{padding-left:20px;margin:12px 0;line-height:1.6}
