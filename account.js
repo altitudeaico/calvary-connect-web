@@ -187,7 +187,8 @@
         if(error||model.user?.id!==id)throw error||Error('Account changed');return data?.[0]||null;
       }
     };
-    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
+    const messagingTransport=typeof ConnectMessagesData!=="undefined"&&client?ConnectMessagesData.create(client,()=>model):null;
+    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,messagingTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
   }
   const guestKey='calvary-hope-prototype-v1';
   function storageKey(user){return user?.id?'calvary-connect-device-v1:'+user.id:guestKey}
