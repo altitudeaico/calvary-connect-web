@@ -3,7 +3,7 @@
  'use strict';
  const CHANNELS=['notice','church','study'];
  const reasons=['inappropriate','privacy','safeguarding','spam','other'];
- const validChannel=c=>{if(!CHANNELS.includes(c))throw Error('Invalid conversation');};
+ const validChannel=c=>{if(!CHANNELS.includes(c)&&!/^fast-([1-9]|1[0-9]|2[01])$/.test(c))throw Error('Invalid conversation');};
  function create(client,getAccount){
   function identity(){const a=getAccount();if(!client||!a?.user?.id||!a.privacy?.accepted||a.privacy?.deletion)throw Error('Sign in and confirm your account first');return a.user.id}
   async function query(builder,id){

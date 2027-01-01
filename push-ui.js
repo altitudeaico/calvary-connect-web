@@ -30,7 +30,7 @@ function create(api){
   const options=kinds.map(k=>'<label class="cp-option"><span>'+esc(labels[k])+'</span><input type="checkbox" role="switch" data-push-pref="'+k+'" '+(prefs[k]?'checked':'')+(busy?' disabled':'')+' aria-label="'+esc(labels[k])+'"></label>').join('');
   return '<div class="cp-title"><span class="cp-icon">'+icon('bell')+'</span><div><h2>Phone notifications</h2><p>'+ (enabled?'Enabled on this device':denied?'Blocked in this device’s settings':'Choose the updates you want')+'</p></div></div><p>Alerts can arrive when Connect is closed. Message text and names are not shown on your lock screen.</p><div class="cp-options">'+options+'</div>'+
    (denied?'<p>Allow notifications for Connect in your browser or phone settings, then try again.</p>'+btn('Check again','retry'):btn(enabled?'Save preferences':'Enable notifications','enable','primary',busy||!kinds.some(k=>prefs[k])))+
-   (enabled?'<div class="cp-actions">'+btn('Send test notification','test','secondary',busy)+btn('Turn off on this device','disable','secondary',busy)+'</div>':'')+
+   (enabled?'<div class="cp-actions">'+btn('Send test notification','test','secondary',busy)+btn('Check phone notification display','local-test','secondary',busy)+btn('Turn off on this device','disable','secondary',busy)+'</div>':'')+
    (message?'<p role="status" class="cp-status">'+esc(message)+'</p>':'')+'<p class="cp-small">You can change your choice at any time. Separate from Calvary email updates.</p>';
  }
  function panel(){return '<section class="card side-card cp-card" id="cp-settings">'+content()+'</section>'}
@@ -90,6 +90,10 @@ function create(api){
   }
   if(action==='disable'){
    busy=true;paint();void revoke().then(()=>prepare(true)).then(()=>{message='Notifications are off on this device.';paint()});return true
+  }
+  if(action==='local-test'){
+   busy=true;message='Checking notification display…';paint();
+   void (async()=>{try{if(!reg||Notification.permission!=='granted')throw Error('Allow notifications in this browser first.');await reg.showNotification('Calvary Connect',{body:'This is a phone notification display test.',icon:'/assets/push/connect-192.png',tag:'connect-local-test',data:{route:'notifications'}});message='Your browser accepted the display test. Check your notification shade. If nothing appears, check your phone’s app notification settings and Do Not Disturb.'}catch(e){message=e?.message||'Unable to display a notification.'}finally{busy=false;paint()}})();return true;
   }
   if(action==='test'){
    busy=true;message='Sending test…';paint();const seq=generation;

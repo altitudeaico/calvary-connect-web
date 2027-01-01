@@ -3,7 +3,7 @@
    credentials are imported. Only items marked published become eligible at their UK release time. */
 const churchOrigin='https://calvaryhephzibah.co.uk';
 const legacyFeedItems=feedItems.slice();
-const roundupCatalog=new Map([[roundupSnapshot.id,roundupSnapshot]]);
+const roundupCatalog=new Map([[roundupSnapshot.id,roundupSnapshot],...(typeof hopeRoundupSnapshot==="undefined"?[]:[[hopeRoundupSnapshot.id,hopeRoundupSnapshot]])]);
 // Archive sermons are a separate, bundled catalogue. A live Sunday roundup always wins,
 // and archive records never enter the roundup cache.
 const archiveCatalog=new Map((typeof sermonArchive==='undefined'?[]:sermonArchive).map(s=>[s.id,s]));
@@ -54,8 +54,8 @@ function loadRoundupHtml(html,info){
  const message=[...doc.querySelectorAll('.slide')].find(el=>el.querySelector('.points')&&(/what did we hear on sunday|the message|sunday.s message/i.test(el.querySelector('h2')?.textContent||'')||/^the message$/i.test(el.querySelector('.kicker')?.textContent.trim()||'')));
  const saved=roundupCatalog.get(info.id);
  const teaching=message?[...message.querySelectorAll('.point')].map(el=>[houseText(el.querySelector('strong')?.textContent),houseText(el.querySelector('p')?.textContent)]).filter(([h,p])=>h&&p).slice(0,20):saved?.teaching||[];
- const reading=[...message?.querySelectorAll('.muted')||[]].map(e=>e.textContent).find(x=>/^Bible reading:/i.test(x.trim()));
- const readingRef=reading?.match(/^Bible reading:\s*([^,(]+?)(?:\s*\(|,|$)/i)?.[1]?.trim();
+ const reading=[...message?.querySelectorAll('.muted')||[]].map(e=>e.textContent).find(x=>/^Bible (reading:|passages read during the message:)/i.test(x.trim()));
+ const readingRef=reading?.replace(/^Bible (?:reading|passages read during the message):\s*/i,'').trim();
  const scripture=info.id==='20-dec-2026'?'Matthew 25:14–30':saved?.scripture||textOnly(readingRef,100);
  const summary=houseText(message?.querySelector('.lede')?.textContent)||saved?.summary||'';
  const reflection=houseText(message?.querySelector('details p')?.textContent)||saved?.reflection||'';
@@ -104,7 +104,7 @@ function restoreRoundups(){try{const records=JSON.parse(localStorage.getItem(rou
  const items=r.items.filter(i=>validRoundupId(r.id)&&i.id.startsWith(r.id+'-')&&knownPublicAsset(i.poster,r.roundup)&&knownPublicAsset(i.source,r.roundup)&&Array.isArray(i.release)&&['video','image','carousel'].includes(i.type)&&i.sermon===roundupRoute(r.id)&&(!i.slides||i.slides.every(x=>knownPublicAsset(x.src,r.roundup))));
  if(!/^[\w-]{11}$/.test(r.videoId||'')&&r.videoId!=='')continue;
  if(r.poster&&!knownPublicAsset(r.poster,r.roundup))continue;
- roundupCatalog.set(r.id,{...r,items});
+ if(typeof hopeRoundupSnapshot==='undefined'||r.id!==hopeRoundupSnapshot.id||!roundupCatalog.has(r.id))roundupCatalog.set(r.id,{...r,items});
  }}catch{}}
 restoreRoundups();
 updateFeed();

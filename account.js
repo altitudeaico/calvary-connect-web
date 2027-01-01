@@ -195,8 +195,13 @@
       if(error||!data){let m='Notification service unavailable. Try again.';try{const v=await error?.context?.json();if(typeof v?.error==='string')m=v.error}catch{}throw Error(m)}
       return data;
     }:null;
+    const fastTransport=client?{
+      async list(){const {data,error}=await client.from('connect_fast_days').select('day,title,scripture,message,video_id,study_guide,prayer_points,published').order('day');if(error)throw error;return data||[]},
+      async leader(){if(!model.user?.id||!model.privacy?.accepted||model.privacy?.deletion)return false;const {data,error}=await client.rpc('connect_message_role');return !error&&data==='leader'},
+      async save(row){const id=model.user?.id;if(!id||!model.privacy?.accepted||model.privacy?.deletion)throw Error('Sign in with an approved leader account.');const {data,error}=await client.from('connect_fast_days').upsert(row,{onConflict:'day'}).select('day').single();if(error||model.user?.id!==id||!data)throw Error('Could not save. Check your access and required fields.');return data}
+    }:null;
     const messagingTransport=typeof ConnectMessagesData!=="undefined"&&client?ConnectMessagesData.create(client,()=>model):null;
-    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,messagingTransport,pushTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
+    return {model,enabled,start,methodChoice,emailChoice,oauth,requestCode,verifyCode,saveName,signOut,recordPrivacy,finishSignup,newsletterAction,personalTransport,messagingTransport,pushTransport,fastTransport,dispose:()=>{generation++;eventGeneration++;listener?.unsubscribe()}};
   }
   const guestKey='calvary-hope-prototype-v1';
   function storageKey(user){return user?.id?'calvary-connect-device-v1:'+user.id:guestKey}
